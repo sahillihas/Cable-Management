@@ -1,0 +1,189 @@
+{% extends "cable/base.html" %}
+
+{% block content %}
+<div class="dashboard">
+    <div class="stats-grid">
+        <div class="stat-card primary">
+            <h3>Due Payments</h3>
+            <div class="stat-details">
+                <div class="stat-item warning">
+                    <span class="label">Past Due:</span>
+                    <span class="number">{{ past_due_count }}</span>
+                </div>
+                <div class="stat-item">
+                    <span class="label">Today:</span>
+                    <span class="number">{{ today_due_count }}</span>
+                </div>
+                <div class="stat-item">
+                    <span class="label">Tomorrow:</span>
+                    <span class="number">{{ tomorrow_due_count }}</span>
+                </div>
+            </div>
+            <a href="{% url 'customer_due_list' %}" class="view-details">View All Due Payments →</a>
+        </div>
+        <div class="stat-card">
+            <h3>Service Requests</h3>
+            <p class="number">{{ pending_requests }}</p>
+            <p class="sub-stat">Pending Resolution</p>
+            <a href="{% url 'servicerequest_list' %}" class="view-details">View All Requests →</a>
+        </div>
+    </div>
+
+    {% if due_boxes %}
+    <div class="dashboard-section">
+        <div class="section-header">
+            <h2>Upcoming Due Payments</h2>
+            <a href="{% url 'customer_due_list' %}" class="button small">View All</a>
+        </div>
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Box Number</th>
+                        <th>Customer</th>
+                        <th>Box Type</th>
+                        <th>Plan</th>
+                        <th>Due Date</th>
+                        <th>Amount</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for box in due_boxes|slice:":5" %}
+                    <tr>
+                        <td>{{ box.box_number }}</td>
+                        <td>{{ box.box_assignment.name }} ({{ box.box_assignment.customer_id }})</td>
+                        <td>{{ box.box_type }}</td>
+                        <td>{{ box.current_plan.name }}</td>
+                        <td>{{ box.plan_end_date|date:"d M Y" }}</td>
+                        <td>₹{{ box.current_plan.price }}</td>
+                        <td>
+                            <a href="{% url 'recharge_box' box.pk %}" class="button small">Recharge</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if open_requests %}
+    <div class="dashboard-section">
+        <div class="section-header">
+            <h2>Recent Service Requests</h2>
+            <a href="{% url 'servicerequest_list' %}" class="button small">View All</a>
+        </div>
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Ticket ID</th>
+                        <th>Customer</th>
+                        <th>Type</th>
+                        <th>Status</th>
+                        <th>Technician</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for request in open_requests %}
+                    <tr>
+                        <td>{{ request.ticket_id }}</td>
+                        <td>{{ request.customer.name }} ({{ request.customer.customer_id }})</td>
+                        <td>{{ request.get_request_type_display }}</td>
+                        <td>{{ request.get_status_display }}</td>
+                        <td>{{ request.technician|default:"Unassigned" }}</td>
+                        <td>
+                            <a href="{% url 'servicerequest_edit' request.pk %}" class="button small">Update</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+    .dashboard {
+        padding: 1rem;
+    }
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 2rem;
+        margin-bottom: 2rem;
+    }
+    .stat-card {
+        background: var(--background-color);
+        padding: 1.5rem;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    .stat-card.primary {
+        border-left: 4px solid var(--primary);
+    }
+    .stat-details {
+        display: flex;
+        gap: 2rem;
+        margin: 1rem 0;
+    }
+    .stat-item {
+        display: flex;
+        flex-direction: column;
+    }
+    .stat-item .label {
+        font-size: 0.9rem;
+        color: var(--color);
+        opacity: 0.8;
+    }
+    .stat-item .number {
+        font-size: 2rem;
+        font-weight: bold;
+        color: var(--primary);
+    }
+    .dashboard-section {
+        background: var(--background-color);
+        padding: 1.5rem;
+        border-radius: 8px;
+        margin-bottom: 2rem;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    .section-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1rem;
+    }
+    .section-header h2 {
+        margin: 0;
+    }
+    .table-responsive {
+        overflow-x: auto;
+    }
+    table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    th, td {
+        padding: 0.75rem;
+        text-align: left;
+        border-bottom: 1px solid rgba(0,0,0,0.1);
+    }
+    .button.small {
+        padding: 0.25rem 0.5rem;
+        font-size: 0.9em;
+    }
+    .view-details {
+        display: inline-block;
+        margin-top: 1rem;
+        color: var(--primary);
+        text-decoration: none;
+    }
+    .view-details:hover {
+        text-decoration: underline;
+    }
+</style>
+{% endblock %}

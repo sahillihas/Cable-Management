@@ -1,0 +1,350 @@
+{% extends "cable/base.html" %}
+
+{% block content %}
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="fas fa-users"></i> Customers</h2>
+        <a href="{% url 'customer_add' %}" class="btn btn-primary">
+            <i class="fas fa-plus"></i> Add Customer
+        </a>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title mb-0">Customer Overview</h6>
+                            <div class="d-flex flex-column mt-2">
+                                <div>Total: {{ stats.total_customers }}</div>
+                                <div>Active: {{ stats.active_customers }}</div>
+                            </div>
+                        </div>
+                        <i class="fas fa-users fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title mb-0">Connection Status</h6>
+                            <div class="d-flex flex-column mt-2">
+                                <div>Active: {{ stats.active_customers }}</div>
+                                <div>Inactive: {{ stats.inactive_customers }}</div>
+                            </div>
+                        </div>
+                        <i class="fas fa-check-circle fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title mb-0">Customer Status</h6>
+                            <div class="d-flex flex-column mt-2">
+                                <div>New: {{ stats.new_customers }}</div>
+                                <div>Past Due: {{ stats.past_due_customers }}</div>
+                            </div>
+                        </div>
+                        <i class="fas fa-clock fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-danger text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title mb-0">Due Amount</h6>
+                            <div class="d-flex flex-column mt-2">
+                                <div>Total Due:</div>
+                                <div>₹{{ stats.total_due|floatformat:2 }}</div>
+                            </div>
+                        </div>
+                        <i class="fas fa-exclamation-circle fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search and Filter Bar -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-4">
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-search"></i></span>
+                        <input type="text" class="form-control" name="search" value="{{ search_query }}" 
+                               placeholder="Search by name, ID, phone...">
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <select class="form-select" name="status">
+                        <option value="">All Status</option>
+                        <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option>
+                        <option value="due" {% if status_filter == 'due' %}selected{% endif %}>Due</option>
+                        <option value="no_box" {% if status_filter == 'no_box' %}selected{% endif %}>No Box</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <select class="form-select" name="sort" onchange="this.form.submit()">
+                        <option value="customer_id" {% if sort_field == 'customer_id' %}selected{% endif %}>Sort by ID</option>
+                        <option value="name" {% if sort_field == 'name' %}selected{% endif %}>Sort by Name</option>
+                        <option value="box_number" {% if sort_field == 'box_number' %}selected{% endif %}>Sort by Box</option>
+                        <option value="plan_end_date" {% if sort_field == 'plan_end_date' %}selected{% endif %}>Sort by Due Date</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-filter"></i> Apply
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Customer Table -->
+    <div class="card">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>ID/Name</th>
+                            <th>Contact/Address</th>
+                            <th>Box Details</th>
+                            <th>Plan & Status</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+            <tbody>
+                {% for customer in customers %}
+                <tr class="{% if customer.assigned_box.is_past_due %}table-danger{% elif customer.assigned_box.is_due_today %}table-warning{% endif %}">
+                    <td>
+                        <div class="d-flex flex-column">
+                            <small class="text-muted">{{ customer.customer_id }}</small>
+                            <strong class="mb-0">{{ customer.name }}</strong>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="d-flex flex-column">
+                            <span class="mb-1">📞 {{ customer.contact }}</span>
+                            <small class="text-muted">
+                                {% if customer.house_number %}{{ customer.house_number }}, {% endif %}
+                                {% if customer.floor %}Floor {{ customer.floor }}, {% endif %}
+                                {% if customer.block_number %}Block {{ customer.block_number }}, {% endif %}
+                                {{ customer.area }}
+                            </small>
+                        </div>
+                    </td>
+                    <td>
+                        {% if customer.assigned_box %}
+                            <div class="d-flex flex-column">
+                                <strong class="mb-1">{{ customer.assigned_box.box_number }}</strong>
+                                <small class="text-muted">{{ customer.assigned_box.box_type }}</small>
+                            </div>
+                        {% else %}
+                            <span class="badge bg-secondary">No Box Assigned</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if customer.assigned_box and customer.assigned_box.current_plan %}
+                            <div class="d-flex flex-column">
+                                <div class="d-flex align-items-center gap-2 mb-1">
+                                    <strong>{{ customer.assigned_box.current_plan.name }}</strong>
+                                    <span class="badge {% if customer.assigned_box.is_past_due %}bg-danger{% elif customer.assigned_box.is_due_today %}bg-warning{% else %}bg-success{% endif %}">
+                                        {% if customer.assigned_box.is_past_due %}
+                                            Past Due
+                                        {% elif customer.assigned_box.is_due_today %}
+                                            Due Today
+                                        {% else %}
+                                            Active
+                                        {% endif %}
+                                    </span>
+                                </div>
+                                <small class="text-muted">
+                                    Expires: {{ customer.assigned_box.plan_end_date|date:"d M Y" }}
+                                </small>
+                                <!-- Quick Recharge Button -->
+                                <a href="{% url 'recharge_box' customer.assigned_box.id %}" 
+                                   class="btn {% if customer.assigned_box.is_past_due %}btn-danger{% elif customer.assigned_box.is_due_today %}btn-warning{% else %}btn-success{% endif %} btn-sm">
+                                    <i class="fas fa-sync me-1"></i>
+                                    {% if customer.assigned_box.is_past_due %}
+                                        Recharge Now (Past Due)
+                                    {% elif customer.assigned_box.is_due_today %}
+                                        Recharge Today
+                                    {% else %}
+                                        Quick Recharge
+                                    {% endif %}
+                                </a>
+                            </div>
+                        {% else %}
+                            <span class="badge bg-secondary">No Active Plan</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">
+                        <div class="btn-group">
+                            {% if customer.assigned_box %}
+                                <a href="{% url 'recharge_box' customer.assigned_box.pk %}" 
+                                   class="btn btn-sm btn-warning" title="Recharge">
+                                    <i class="fas fa-sync"></i>
+                                </a>
+                            {% else %}
+                                <a href="{% url 'assign_box' customer.pk %}" 
+                                   class="btn btn-sm btn-success" title="Assign Box">
+                                    <i class="fas fa-box"></i>
+                                </a>
+                            {% endif %}
+                            <a href="{% url 'customer_edit' pk=customer.pk %}" 
+                               class="btn btn-sm btn-primary" title="Edit">
+                                <i class="fas fa-edit"></i>
+                            </a>
+                            {% if customer.assigned_box %}
+                                <button type="button" class="btn btn-sm btn-info" 
+                                        onclick="viewHistory('{{ customer.pk }}')" title="History">
+                                    <i class="fas fa-history"></i>
+                                </button>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5" class="text-center py-4">
+                        <div class="text-muted">
+                            <i class="fas fa-search fa-3x mb-3"></i>
+                            <p class="mb-0">No customers found matching your criteria</p>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    
+    <!-- Pagination -->
+    {% if customers.has_other_pages %}
+    <div class="d-flex justify-content-center mt-4">
+        <nav aria-label="Customer list navigation">
+            <ul class="pagination">
+                {% if customers.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ customers.previous_page_number }}{% if current_filters %}&{{ current_filters }}{% endif %}">
+                            <i class="fas fa-chevron-left"></i>
+                        </a>
+                    </li>
+                {% endif %}
+
+                {% for num in customers.paginator.page_range %}
+                    {% if customers.number == num %}
+                        <li class="page-item active">
+                            <span class="page-link">{{ num }}</span>
+                        </li>
+                    {% elif num > customers.number|add:'-3' and num < customers.number|add:'3' %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ num }}{% if current_filters %}&{{ current_filters }}{% endif %}">
+                                {{ num }}
+                            </a>
+                        </li>
+                    {% endif %}
+                {% endfor %}
+
+                {% if customers.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ customers.next_page_number }}{% if current_filters %}&{{ current_filters }}{% endif %}">
+                            <i class="fas fa-chevron-right"></i>
+                        </a>
+                    </li>
+                {% endif %}
+            </ul>
+        </nav>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Customer History Modal -->
+<div class="modal fade" id="historyModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Customer History</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="historyContent">
+                <div class="text-center py-4">
+                    <div class="spinner-border text-primary"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .table td {
+        vertical-align: middle;
+    }
+    .btn-group .btn {
+        padding: 0.25rem 0.5rem;
+    }
+    .badge {
+        font-weight: 500;
+    }
+</style>
+
+<script>
+async function viewHistory(customerId) {
+    const modal = new bootstrap.Modal(document.getElementById('historyModal'));
+    modal.show();
+    
+    try {
+        const response = await fetch(`{% url 'customer_history' pk=0 %}`.replace('0', customerId), {
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'Accept': 'application/json'
+            }
+        });
+        const data = await response.json();
+        
+        if (data.history && data.history.length > 0) {
+            let html = '<div class="list-group list-group-flush">';
+            data.history.forEach(entry => {
+                html += `
+                    <div class="list-group-item">
+                        <div class="d-flex w-100 justify-content-between">
+                            <small class="text-muted">${entry.date}</small>
+                            <span class="badge bg-info">${entry.action}</span>
+                        </div>
+                        <p class="mb-1">${entry.details}</p>
+                    </div>
+                `;
+            });
+            html += '</div>';
+            document.getElementById('historyContent').innerHTML = html;
+        } else {
+            document.getElementById('historyContent').innerHTML = `
+                <div class="text-center py-4 text-muted">
+                    <i class="fas fa-history fa-3x mb-3"></i>
+                    <p class="mb-0">No history found</p>
+                </div>
+            `;
+        }
+    } catch (error) {
+        document.getElementById('historyContent').innerHTML = `
+            <div class="alert alert-danger mb-0">
+                Error loading history. Please try again.
+            </div>
+        `;
+    }
+}
+</script>
+{% endblock %}

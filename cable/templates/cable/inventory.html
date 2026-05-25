@@ -1,0 +1,239 @@
+{% extends "cable/base.html" %}
+
+{% block content %}
+<div class="container-fluid px-4">
+    <h1 class="mt-4">Box Inventory</h1>
+    
+    <div class="card mb-4">
+        <div class="card-header">
+            <div class="row">
+                <div class="col-md-4">
+                    <form method="get" class="d-flex">
+                        <input type="text" name="search" class="form-control me-2" placeholder="Search boxes..." value="{{ search_query }}">
+                        <button type="submit" class="btn btn-outline-primary">Search</button>
+                    </form>
+                </div>
+                <div class="col-md-4">
+                    <div class="btn-group">
+                        <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                            Status: {{ status_filter|default:"All" }}
+                        </button>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="?{% if search_query %}search={{ search_query }}&{% endif %}">All</a></li>
+                            <li><a class="dropdown-item" href="?status=available{% if search_query %}&search={{ search_query }}{% endif %}">Available</a></li>
+                            <li><a class="dropdown-item" href="?status=assigned{% if search_query %}&search={{ search_query }}{% endif %}">Assigned</a></li>
+                            <li><a class="dropdown-item" href="?status=faulty{% if search_query %}&search={{ search_query }}{% endif %}">Faulty</a></li>
+                            <li><a class="dropdown-item" href="?status=retired{% if search_query %}&search={{ search_query }}{% endif %}">Retired</a></li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="col-md-4 text-end">
+                    <div class="btn-group">
+                        <a href="{% url 'box_add' %}" class="btn btn-primary">
+                            <i class="fas fa-plus me-1"></i>Add New Box
+                        </a>
+                        <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                            Bulk Actions
+                        </button>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="#" onclick="bulkAction('mark_available')">Mark as Available</a></li>
+                            <li><a class="dropdown-item" href="#" onclick="bulkAction('mark_faulty')">Mark as Faulty</a></li>
+                            <li><a class="dropdown-item" href="#" onclick="bulkAction('mark_retired')">Mark as Retired</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item text-danger" href="#" onclick="bulkAction('delete')">Delete</a></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card-body">
+            <div class="table-responsive">
+                <form id="bulkActionForm" method="post">
+                    {% csrf_token %}
+                    <table class="table table-bordered table-hover">
+                        <thead>
+                            <tr>
+                                <th><input type="checkbox" class="form-check-input" id="selectAll"></th>
+                                <th>Box Number</th>
+                                <th>Box Type</th>
+                                <th>Status</th>
+                                <th>Customer</th>
+                                <th>Current Plan</th>
+                                <th>Plan End Date</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for box in boxes %}
+                            <tr class="{% if box.is_due %}table-warning{% endif %}">
+                                <td><input type="checkbox" class="form-check-input box-select" name="selected_boxes" value="{{ box.id }}"></td>
+                                <td>{{ box.box_number }}</td>
+                                <td>{{ box.box_type }}</td>
+                                <td>
+                                    <span class="badge bg-{% if box.status == 'available' %}success{% elif box.status == 'assigned' %}primary{% elif box.status == 'faulty' %}warning{% else %}secondary{% endif %}">
+                                        {{ box.get_status_display }}
+                                    </span>
+                                </td>
+                                <td>
+                                    {% if box.box_assignment %}
+                                        <a href="{% url 'customer_edit' pk=box.box_assignment.pk %}">{{ box.box_assignment.name }}</a>
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if box.current_plan %}
+                                        {{ box.current_plan.name }}
+                                        <br>
+                                        <small class="text-muted">₹{{ box.current_plan.price }}/month</small>
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if box.plan_end_date %}
+                                        {{ box.plan_end_date }}
+                                        {% if box.is_due %}
+                                            <br>
+                                            <span class="badge bg-danger">Due</span>
+                                        {% endif %}
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="btn-group">
+                                        <a href="{% url 'box_edit' pk=box.id %}" class="btn btn-sm btn-outline-primary">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                        <button type="button" class="btn btn-sm btn-outline-info" onclick="showBoxHistory('{{ box.id }}')">
+                                            <i class="fas fa-history"></i>
+                                        </button>
+                                        {% if box.status == 'faulty' %}
+                                            <button type="button" class="btn btn-sm btn-outline-success" onclick="markRepaired('{{ box.id }}')">
+                                                <i class="fas fa-wrench"></i>
+                                            </button>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="8" class="text-center">No boxes found.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </form>
+                
+                {% include "cable/pagination.html" with page=boxes %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Box History Modal -->
+<div class="modal fade" id="boxHistoryModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Box History</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="historyContent"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Select all functionality
+        const selectAll = document.getElementById('selectAll');
+        const boxSelects = document.getElementsByClassName('box-select');
+        
+        selectAll?.addEventListener('change', function() {
+            Array.from(boxSelects).forEach(checkbox => {
+                checkbox.checked = selectAll.checked;
+            });
+        });
+        
+        // Update select all when individual checkboxes change
+        Array.from(boxSelects).forEach(checkbox => {
+            checkbox.addEventListener('change', function() {
+                selectAll.checked = Array.from(boxSelects).every(cb => cb.checked);
+            });
+        });
+    });
+    
+    function bulkAction(action) {
+        const form = document.getElementById('bulkActionForm');
+        const selected = document.querySelectorAll('.box-select:checked');
+        
+        if (selected.length === 0) {
+            alert('Please select at least one box');
+            return;
+        }
+        
+        if (action === 'delete' && !confirm('Are you sure you want to delete the selected boxes?')) {
+            return;
+        }
+        
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = 'action';
+        input.value = action;
+        form.appendChild(input);
+        form.submit();
+    }
+    
+    function showBoxHistory(boxId) {
+        fetch(`{% url 'box_history' 0 %}`.replace('0', boxId))
+            .then(response => response.json())
+            .then(data => {
+                let html = '<div class="list-group">';
+                data.history.forEach(entry => {
+                    html += `
+                        <div class="list-group-item">
+                            <div class="d-flex w-100 justify-content-between">
+                                <h6 class="mb-1">${entry.action}</h6>
+                                <small>${entry.date}</small>
+                            </div>
+                            <p class="mb-1">${entry.details}</p>
+                        </div>
+                    `;
+                });
+                html += '</div>';
+                document.getElementById('historyContent').innerHTML = html;
+                new bootstrap.Modal(document.getElementById('boxHistoryModal')).show();
+            });
+    }
+    
+    function markRepaired(boxId) {
+        const reason = prompt('Enter repair notes:');
+        if (reason === null) return;
+        
+        fetch(`{% url 'box_repair' 0 %}`.replace('0', boxId), {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+            },
+            body: JSON.stringify({ notes: reason })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert(data.error);
+            }
+        });
+    }
+</script>
+{% endblock %}

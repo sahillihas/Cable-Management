@@ -1,0 +1,122 @@
+{% extends 'cable/base.html' %}
+
+{% block content %}
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>
+            <i class="fas fa-user"></i> 
+            {% if customer %}Edit Customer{% else %}Add New Customer{% endif %}
+        </h2>
+        <a href="{% url 'customer_list' %}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i> Back to Customers
+        </a>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <form method="post" novalidate>
+                        {% csrf_token %}
+                        
+                        <!-- Personal Information -->
+                        <div class="card mb-4">
+                            <div class="card-header bg-light">
+                                <h5 class="mb-0">Personal Information</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label for="{{ form.name.id_for_label }}" class="form-label">Name*</label>
+                                        {{ form.name }}
+                                        {% if form.name.errors %}
+                                            <div class="invalid-feedback d-block">{{ form.name.errors|join:", " }}</div>
+                                        {% endif %}
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="{{ form.contact.id_for_label }}" class="form-label">Contact Number*</label>
+                                        {{ form.contact }}
+                                        {% if form.contact.errors %}
+                                            <div class="invalid-feedback d-block">{{ form.contact.errors|join:", " }}</div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Address Information -->
+                        <div class="card mb-4">
+                            <div class="card-header bg-light">
+                                <h5 class="mb-0">Address Details</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label for="{{ form.house_number.id_for_label }}" class="form-label">House/Flat Number*</label>
+                                        {{ form.house_number }}
+                                        {% if form.house_number.errors %}
+                                            <div class="invalid-feedback d-block">{{ form.house_number.errors|join:", " }}</div>
+                                        {% endif %}
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label for="{{ form.floor.id_for_label }}" class="form-label">Floor</label>
+                                        {{ form.floor }}
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label for="{{ form.block_number.id_for_label }}" class="form-label">Block Number</label>
+                                        {{ form.block_number }}
+                                    </div>
+                                    <div class="col-md-12">
+                                        <label for="{{ form.area.id_for_label }}" class="form-label">Area/Locality*</label>
+                                        {{ form.area }}
+                                        {% if form.area.errors %}
+                                            <div class="invalid-feedback d-block">{{ form.area.errors|join:", " }}</div>
+                                        {% endif %}
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="{{ form.city.id_for_label }}" class="form-label">City*</label>
+                                        {{ form.city }}
+                                        {% if form.city.errors %}
+                                            <div class="invalid-feedback d-block">{{ form.city.errors|join:", " }}</div>
+                                        {% endif %}
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="{{ form.pincode.id_for_label }}" class="form-label">Pincode*</label>
+                                        {{ form.pincode }}
+                                        {% if form.pincode.errors %}
+                                            <div class="invalid-feedback d-block">{{ form.pincode.errors|join:", " }}</div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Additional Information -->
+                        <div class="card mb-4">
+                            <div class="card-header bg-light">
+                                <h5 class="mb-0">Additional Information</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="mb-3">
+                                    <label for="{{ form.remarks.id_for_label }}" class="form-label">Remarks</label>
+                                    {{ form.remarks }}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save me-1"></i>
+                                {% if customer %}Update{% else %}Add{% endif %} Customer
+                            </button>
+                            <a href="{% url 'customer_list' %}" class="btn btn-secondary">
+                                <i class="fas fa-times me-1"></i> Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

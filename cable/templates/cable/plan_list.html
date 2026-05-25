@@ -1,0 +1,325 @@
+{% extends 'cable/base.html' %}
+{% load static %}
+{% block content %}
+<div class="plan-list container-fluid">
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <h5 class="card-title">Plans Overview</h5>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Total Plans:</span>
+                        <strong>{{ stats.total_plans }}</strong>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span>Active Plans:</span>
+                        <strong>{{ stats.active_plans }}</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <h5 class="card-title">Subscription Stats</h5>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Active Subscriptions:</span>
+                        <strong>{{ stats.active_subscriptions }}</strong>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span>Box Types:</span>
+                        <strong>{{ stats.box_types }}</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-info text-white">
+                <div class="card-body">
+                    <h5 class="card-title">Plan Details</h5>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Price Range:</span>
+                        <strong>₹{{ stats.price_range.min_price|floatformat:0 }} - ₹{{ stats.price_range.max_price|floatformat:0 }}</strong>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span>Avg Speed:</span>
+                        <strong>{{ stats.avg_speed|floatformat:0 }} Mbps</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters and Actions -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4">
+                            <select id="boxTypeFilter" class="form-select" onchange="filterPlans()">
+                                <option value="">All Box Types</option>
+                                {% for type in box_types %}
+                                <option value="{{ type.id }}" {% if current_box_type == type.id %}selected{% endif %}>
+                                    {{ type.name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <select id="sortPlans" class="form-select" onchange="filterPlans()">
+                                <option value="name" {% if current_sort == 'name' %}selected{% endif %}>Name (A-Z)</option>
+                                <option value="-name" {% if current_sort == '-name' %}selected{% endif %}>Name (Z-A)</option>
+                                <option value="price" {% if current_sort == 'price' %}selected{% endif %}>Price (Low-High)</option>
+                                <option value="-price" {% if current_sort == '-price' %}selected{% endif %}>Price (High-Low)</option>
+                                <option value="speed" {% if current_sort == 'speed' %}selected{% endif %}>Speed (Low-High)</option>
+                                <option value="-speed" {% if current_sort == '-speed' %}selected{% endif %}>Speed (High-Low)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body text-end">
+                    <div class="btn-group">
+                        <a href="{% url 'plan_add' %}" class="btn btn-primary">
+                            <i class="fas fa-plus"></i> Add Plan
+                        </a>
+                        {% if user.is_superuser %}
+                        <a href="{% url 'plan_export' %}" class="btn btn-success">
+                            <i class="fas fa-file-export"></i> Export
+                        </a>
+                        <button type="button" class="btn btn-info" data-bs-toggle="modal" data-bs-target="#importModal">
+                            <i class="fas fa-file-import"></i> Import
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Plans Table -->
+    <div class="card">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-striped table-hover">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Box Type</th>
+                            <th>Speed</th>
+                            <th>Price</th>
+                            <th>Validity</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for plan in plans %}
+                        <tr>
+                            <td>{{ plan.name }}</td>
+                            <td>{{ plan.box_type.name }}</td>
+                            <td>{{ plan.speed }} Mbps</td>
+                            <td>₹{{ plan.price }}</td>
+                            <td>{{ plan.validity_days }} days</td>
+                            <td>
+                                {% if plan.is_active %}
+                                <span class="badge bg-success">Active</span>
+                                {% else %}
+                                <span class="badge bg-danger">Inactive</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="btn-group">
+                                    <a href="{% url 'plan_edit' plan.pk %}" class="btn btn-sm btn-outline-primary">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                    <button class="btn btn-sm btn-outline-success" onclick="showPlanDetails({{ plan.pk }})">
+                                        <i class="fas fa-info-circle"></i>
+                                    </button>
+                                    <button class="btn btn-sm {% if plan.is_active %}btn-outline-danger{% else %}btn-outline-success{% endif %}" 
+                                            onclick="togglePlanStatus({{ plan.pk }})">
+                                        <i class="fas {% if plan.is_active %}fa-pause{% else %}fa-play{% endif %}"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="7" class="text-center">
+                                <div class="alert alert-info">
+                                    No plans available. <a href="{% url 'plan_add' %}">Add your first plan</a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Plan Details Modal -->
+<div class="modal fade" id="planDetailsModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Plan Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="planDetailsContent">
+                Loading...
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Import Modal -->
+{% if user.is_superuser %}
+<div class="modal fade" id="importModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Import Plans</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form method="post" action="{% url 'plan_import' %}" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label">CSV File</label>
+                        <input type="file" name="csv_file" class="form-control" accept=".csv" required>
+                        <small class="text-muted">
+                            CSV should contain columns: name, box_type, speed, price, validity_days, is_active
+                        </small>
+                    </div>
+                    <div class="text-end">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Import</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<script>
+function filterPlans() {
+    const boxType = document.getElementById('boxTypeFilter').value;
+    const sort = document.getElementById('sortPlans').value;
+    const url = new URL(window.location);
+    
+    if (boxType) url.searchParams.set('box_type', boxType);
+    else url.searchParams.delete('box_type');
+    
+    if (sort) url.searchParams.set('sort', sort);
+    else url.searchParams.delete('sort');
+    
+    window.location.href = url.toString();
+}
+
+function togglePlanStatus(planId) {
+    if (!confirm('Are you sure you want to change this plan\'s status?')) {
+        return;
+    }
+    
+    fetch(`/plans/${planId}/toggle_status/`, {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': getCookie('csrftoken')
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            toastr.success(data.message);
+            location.reload();
+        } else {
+            toastr.error(data.error || 'Failed to toggle plan status');
+        }
+    })
+    .catch(error => {
+        toastr.error('Error toggling plan status');
+    });
+}
+
+function showPlanDetails(planId) {
+    const modal = new bootstrap.Modal(document.getElementById('planDetailsModal'));
+    const content = document.getElementById('planDetailsContent');
+    content.innerHTML = 'Loading...';
+    modal.show();
+    
+    fetch(`/plans/${planId}/details/`)
+        .then(response => response.json())
+        .then(plan => {
+            content.innerHTML = `
+                <div class="table-responsive">
+                    <table class="table">
+                        <tr>
+                            <th>Name:</th>
+                            <td>${plan.name}</td>
+                        </tr>
+                        <tr>
+                            <th>Box Type:</th>
+                            <td>${plan.box_type}</td>
+                        </tr>
+                        <tr>
+                            <th>Speed:</th>
+                            <td>${plan.speed} Mbps</td>
+                        </tr>
+                        <tr>
+                            <th>Price:</th>
+                            <td>₹${plan.price}</td>
+                        </tr>
+                        <tr>
+                            <th>Validity:</th>
+                            <td>${plan.validity_days} days</td>
+                        </tr>
+                        <tr>
+                            <th>Status:</th>
+                            <td>
+                                <span class="badge bg-${plan.is_active ? 'success' : 'danger'}">
+                                    ${plan.is_active ? 'Active' : 'Inactive'}
+                                </span>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+                <div class="mt-3">
+                    <h6>Statistics</h6>
+                    <div class="row">
+                        <div class="col-6">
+                            <small class="text-muted">Total Subscriptions</small>
+                            <h5>${plan.stats.total_subscriptions}</h5>
+                        </div>
+                        <div class="col-6">
+                            <small class="text-muted">Active Subscriptions</small>
+                            <h5>${plan.stats.active_subscriptions}</h5>
+                        </div>
+                        <div class="col-12 mt-2">
+                            <small class="text-muted">Revenue Generated</small>
+                            <h5>₹${plan.stats.revenue_generated.toLocaleString()}</h5>
+                        </div>
+                    </div>
+                </div>
+            `;
+        })
+        .catch(error => {
+            content.innerHTML = '<div class="alert alert-danger">Error loading plan details</div>';
+        });
+}
+
+// CSRF Token helper
+function getCookie(name) {
+    let value = `; ${document.cookie}`;
+    let parts = value.split(`; ${name}=`);
+    if (parts.length === 2) return parts.pop().split(';').shift();
+}
+</script>
+{% endblock %}  

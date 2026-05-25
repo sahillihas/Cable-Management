@@ -1,0 +1,103 @@
+{% extends 'cable/base.html' %}
+
+{% block content %}
+<div class="container-fluid px-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="fas fa-box"></i> Assign Box</h2>
+        <a href="{% url 'box_list' %}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i> Back to Boxes
+        </a>
+    </div>
+
+    <div class="row">
+        <!-- Box Info Card -->
+        <div class="col-md-4">
+            <div class="card mb-4">
+                <div class="card-header bg-primary text-white">
+                    <i class="fas fa-info-circle"></i> Box Details
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <h5 class="text-primary mb-1">Box Number</h5>
+                        <p class="mb-0">{{ box.box_number }}</p>
+                    </div>
+                    <div class="mb-3">
+                        <h5 class="text-primary mb-1">Box Type</h5>
+                        <p class="mb-0">{{ box.box_type.name }}</p>
+                    </div>
+                    <div>
+                        <h5 class="text-primary mb-1">Status</h5>
+                        <span class="badge bg-success">{{ box.get_status_display }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Assignment Form -->
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <i class="fas fa-user"></i> Select Customer
+                </div>
+                <div class="card-body">
+                    {% if customers %}
+                        <form method="post">
+                            {% csrf_token %}
+                            <div class="mb-3">
+                                <label for="customer_id" class="form-label">Select Customer to Assign</label>
+                                <input type="text" class="form-control mb-3" id="customerSearch" placeholder="Search customers by name or ID...">
+                                <select name="customer_id" id="customer_id" class="form-select" required>
+                                    <option value="">-- Select Customer --</option>
+                                    {% for customer in customers %}
+                                        <option value="{{ customer.id }}" data-search="{{ customer.name|lower }} {{ customer.customer_id|lower }}">
+                                            {{ customer.name }} ({{ customer.customer_id }})
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            
+                            <script>
+                            document.addEventListener('DOMContentLoaded', function() {
+                                const searchInput = document.getElementById('customerSearch');
+                                const selectElement = document.getElementById('customer_id');
+                                const originalOptions = Array.from(selectElement.options);
+                                
+                                searchInput.addEventListener('input', function() {
+                                    const searchText = this.value.toLowerCase();
+                                    
+                                    // Clear current options except the first one
+                                    while (selectElement.options.length > 1) {
+                                        selectElement.remove(1);
+                                    }
+                                    
+                                    // Filter and add matching options
+                                    originalOptions.slice(1).forEach(option => {
+                                        if (option.dataset.search.includes(searchText)) {
+                                            selectElement.add(option.cloneNode(true));
+                                        }
+                                    });
+                                });
+                            });
+                            </script>
+                            <div class="alert alert-info">
+                                <i class="fas fa-info-circle"></i>
+                                Note: After assigning the box, you will need to recharge it with a plan.
+                            </div>
+                            <div class="d-grid gap-2">
+                                <button type="submit" class="btn btn-success">
+                                    <i class="fas fa-check"></i> Assign Box
+                                </button>
+                            </div>
+                        </form>
+                    {% else %}
+                        <div class="alert alert-warning">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            No unassigned customers found. <a href="{% url 'customer_add' %}" class="alert-link">Add a new customer</a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

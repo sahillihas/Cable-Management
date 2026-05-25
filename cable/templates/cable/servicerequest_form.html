@@ -1,0 +1,590 @@
+{% extends 'cable/base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-10 mx-auto">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white d-flex align-items-center">
+                    <i class="fas fa-ticket-alt me-2 fa-lg"></i>
+                    <h4 class="mb-0">
+                        {% if form.instance.pk %}Edit{% else %}New{% endif %} Service Request
+                        {% if form.instance.pk %}
+                            <span class="badge bg-light text-primary ms-2">{{ form.instance.ticket_id }}</span>
+                        {% endif %}
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <form method="post" class="needs-validation" novalidate>
+                        {% csrf_token %}
+                        
+                        {% if form.non_field_errors %}
+                            <div class="alert alert-danger">
+                                {{ form.non_field_errors }}
+                            </div>
+                        {% endif %}
+
+                        <!-- Request Type Selection with Cards -->
+                        <div class="mb-4">
+                            <label class="form-label h5 mb-3">
+                                <i class="fas fa-list-alt me-2"></i>Request Type
+                            </label>
+                            <div class="row g-3">
+                                <div class="col-md-3">
+                                    <div class="card request-type-card" data-type="new_connection">
+                                        <div class="card-body text-center">
+                                            <i class="fas fa-plug fa-2x mb-2"></i>
+                                            <h6>New Connection</h6>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="card request-type-card" data-type="complaint">
+                                        <div class="card-body text-center">
+                                            <i class="fas fa-exclamation-triangle fa-2x mb-2"></i>
+                                            <h6>Complaint</h6>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="card request-type-card" data-type="upgrade">
+                                        <div class="card-body text-center">
+                                            <i class="fas fa-arrow-up fa-2x mb-2"></i>
+                                            <h6>Upgrade</h6>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="card request-type-card" data-type="other">
+                                        <div class="card-body text-center">
+                                            <i class="fas fa-question-circle fa-2x mb-2"></i>
+                                            <h6>Other</h6>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            {{ form.request_type }}
+                            {% if form.request_type.errors %}
+                                <div class="invalid-feedback d-block">{{ form.request_type.errors }}</div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Customer Selection Section -->
+                        <div id="customer-section" class="mb-4">
+                            <h5 class="mb-3">
+                                <i class="fas fa-user me-2"></i>Customer Information
+                            </h5>
+                            <div class="row">
+                                <!-- Existing Customer Fields -->
+                                <div class="col-md-6 mb-3" id="existing-customer-fields">
+                                    <label class="form-label">Select Customer</label>
+                                    <div class="input-group">
+                                        {{ form.customer }}
+                                        <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#customerSearchModal">
+                                            <i class="fas fa-search"></i> Find Customer
+                                        </button>
+                                    </div>
+                                    {% if form.customer.errors %}
+                                        <div class="invalid-feedback d-block">{{ form.customer.errors }}</div>
+                                    {% endif %}
+                                </div>
+
+                                <!-- Customer Info Display -->
+                                <div class="col-md-6 mb-3" id="customer-info-display" style="display: none;">
+                                    <div class="card">
+                                        <div class="card-body p-3">
+                                            <h6 class="card-subtitle mb-2 text-muted customer-id"></h6>
+                                            <h5 class="card-title customer-name mb-2"></h5>
+                                            <p class="card-text mb-1">
+                                                <i class="fas fa-phone-alt me-2"></i>
+                                                <span class="customer-contact"></span>
+                                            </p>
+                                            <p class="card-text mb-1">
+                                                <i class="fas fa-map-marker-alt me-2"></i>
+                                                <span class="customer-address"></span>
+                                            </p>
+                                            <p class="card-text mb-0">
+                                                <i class="fas fa-box me-2"></i>
+                                                <span class="customer-box"></span>
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- New Connection Fields -->
+                                <div id="new-connection-fields" style="display: none;">
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label">Full Name</label>
+                                            <div class="input-group">
+                                                <span class="input-group-text"><i class="fas fa-user"></i></span>
+                                                {{ form.new_connection_name }}
+                                            </div>
+                                            {% if form.new_connection_name.errors %}
+                                                <div class="invalid-feedback d-block">{{ form.new_connection_name.errors }}</div>
+                                            {% endif %}
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label">Contact Number</label>
+                                            <div class="input-group">
+                                                <span class="input-group-text"><i class="fas fa-phone"></i></span>
+                                                {{ form.new_connection_phone }}
+                                            </div>
+                                            {% if form.new_connection_phone.errors %}
+                                                <div class="invalid-feedback d-block">{{ form.new_connection_phone.errors }}</div>
+                                            {% endif %}
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label">Email Address</label>
+                                            <div class="input-group">
+                                                <span class="input-group-text"><i class="fas fa-envelope"></i></span>
+                                                {{ form.new_connection_email }}
+                                            </div>
+                                            {% if form.new_connection_email.errors %}
+                                                <div class="invalid-feedback d-block">{{ form.new_connection_email.errors }}</div>
+                                            {% endif %}
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label">Preferred Plan</label>
+                                            <div class="input-group">
+                                                <span class="input-group-text"><i class="fas fa-list"></i></span>
+                                                {{ form.preferred_plan }}
+                                            </div>
+                                            {% if form.preferred_plan.errors %}
+                                                <div class="invalid-feedback d-block">{{ form.preferred_plan.errors }}</div>
+                                            {% endif %}
+                                        </div>
+                                        <div class="col-md-12 mb-3">
+                                            <label class="form-label">Installation Address</label>
+                                            <div class="input-group">
+                                                <span class="input-group-text"><i class="fas fa-map-marker-alt"></i></span>
+                                                {{ form.new_connection_address }}
+                                            </div>
+                                            {% if form.new_connection_address.errors %}
+                                                <div class="invalid-feedback d-block">{{ form.new_connection_address.errors }}</div>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Complaint Fields -->
+                                <div id="complaint-fields" style="display: none;">
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label">Category</label>
+                                            <div class="input-group">
+                                                <span class="input-group-text"><i class="fas fa-tag"></i></span>
+                                                {{ form.complaint_category }}
+                                            </div>
+                                            {% if form.complaint_category.errors %}
+                                                <div class="invalid-feedback d-block">{{ form.complaint_category.errors }}</div>
+                                            {% endif %}
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label">Issue Start Date</label>
+                                            <div class="input-group">
+                                                <span class="input-group-text"><i class="fas fa-calendar"></i></span>
+                                                {{ form.issue_start_date }}
+                                            </div>
+                                            {% if form.issue_start_date.errors %}
+                                                <div class="invalid-feedback d-block">{{ form.issue_start_date.errors }}</div>
+                                            {% endif %}
+                                        </div>
+                                        <div class="col-md-12 mb-3">
+                                            <label class="form-label">Priority</label>
+                                            <div class="input-group">
+                                                <span class="input-group-text"><i class="fas fa-exclamation"></i></span>
+                                                {{ form.priority }}
+                                            </div>
+                                            {% if form.priority.errors %}
+                                                <div class="invalid-feedback d-block">{{ form.priority.errors }}</div>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Request Details Section -->
+                        <div class="mb-4">
+                            <h5 class="mb-3">
+                                <i class="fas fa-info-circle me-2"></i>Request Details
+                            </h5>
+                            <div class="row">
+                                <div class="col-md-12 mb-3">
+                                    <label class="form-label">Description</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="fas fa-comment"></i></span>
+                                        {{ form.description }}
+                                    </div>
+                                    {% if form.description.errors %}
+                                        <div class="invalid-feedback d-block">{{ form.description.errors }}</div>
+                                    {% endif %}
+                                    <div class="form-text">Please provide detailed information about the request</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Additional Details Section for Editing -->
+                        {% if form.instance.pk %}
+                        <div class="mb-4">
+                            <h5 class="mb-3">
+                                <i class="fas fa-cog me-2"></i>Status & Assignment
+                            </h5>
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Status</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="fas fa-tasks"></i></span>
+                                        {{ form.status }}
+                                    </div>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Assign Technician</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="fas fa-user-cog"></i></span>
+                                        {{ form.technician }}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        <!-- Action Buttons -->
+                        <div class="d-flex justify-content-end gap-2">
+                            <a href="{% url 'servicerequest_list' %}" class="btn btn-outline-secondary">
+                                <i class="fas fa-times me-1"></i>Cancel
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save me-1"></i>Save Request
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Customer Search Modal -->
+<div class="modal fade" id="customerSearchModal" tabindex="-1" aria-labelledby="customerSearchModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="customerSearchModalLabel">
+                    <i class="fas fa-search me-2"></i>Find Customer
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <!-- Search Form -->
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <select class="form-select" id="searchType">
+                            <option value="customer_id">Customer ID</option>
+                            <option value="name">Name</option>
+                            <option value="contact">Phone</option>
+                            <option value="address">Address</option>
+                        </select>
+                    </div>
+                    <div class="col-md-8">
+                        <div class="input-group">
+                            <input type="text" class="form-control" id="searchValue" placeholder="Enter search value...">
+                            <button class="btn btn-primary" type="button" onclick="searchCustomers()">
+                                <i class="fas fa-search"></i> Search
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Search Results -->
+                <div id="searchResults"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.request-type-card {
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.request-type-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+.request-type-card.selected {
+    border-color: var(--bs-primary);
+    border-width: 2px;
+    box-shadow: 0 4px 8px rgba(var(--bs-primary-rgb), 0.2);
+}
+.form-control, .form-select {
+    padding: 0.75rem 1rem;
+}
+#customer-info-display .card {
+    border-left: 4px solid var(--bs-primary);
+}
+#customer-info-display .card-body i {
+    color: var(--bs-primary);
+    width: 20px;
+}
+</style>
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const requestTypeCards = document.querySelectorAll('.request-type-card');
+    const requestTypeInput = document.querySelector('#id_request_type');
+    const newConnectionFields = document.querySelector('#new-connection-fields');
+    const complaintFields = document.querySelector('#complaint-fields');
+    const existingCustomerFields = document.querySelector('#existing-customer-fields');
+
+    function updateFormFields(type) {
+        // Reset all cards
+        requestTypeCards.forEach(card => card.classList.remove('selected'));
+        
+        // Hide all type-specific fields
+        newConnectionFields.style.display = 'none';
+        complaintFields.style.display = 'none';
+        existingCustomerFields.style.display = 'none';
+
+        // Show fields based on type
+        if (type === 'new_connection') {
+            newConnectionFields.style.display = 'block';
+            existingCustomerFields.style.display = 'none';
+            document.querySelector('[data-type="new_connection"]').classList.add('selected');
+        } else if (type === 'complaint') {
+            complaintFields.style.display = 'block';
+            existingCustomerFields.style.display = 'block';
+            document.querySelector('[data-type="complaint"]').classList.add('selected');
+        } else {
+            existingCustomerFields.style.display = 'block';
+            document.querySelector(`[data-type="${type}"]`)?.classList.add('selected');
+        }
+    }
+
+    // Handle card selection
+    requestTypeCards.forEach(card => {
+        card.addEventListener('click', function() {
+            const type = this.dataset.type;
+            requestTypeInput.value = type;
+            updateFormFields(type);
+        });
+    });
+
+    // Initialize form state
+    if (requestTypeInput.value) {
+        updateFormFields(requestTypeInput.value);
+    }
+});
+</script>
+{% endblock %}
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const requestTypeCards = document.querySelectorAll('.request-type-card');
+    const requestTypeSelect = document.querySelector('#id_request_type');
+    const customerSection = document.getElementById('customer-section');
+    const newConnectionFields = document.getElementById('new-connection-fields');
+    const existingCustomerFields = document.getElementById('existing-customer-fields');
+    const customerInfoDisplay = document.getElementById('customer-info-display');
+    const complaintFields = document.getElementById('complaint-fields');
+
+    // Initialize the selected card and fields
+    function initializeForm() {
+        if (requestTypeSelect.value) {
+            const selectedCard = document.querySelector(`[data-type="${requestTypeSelect.value}"]`);
+            if (selectedCard) {
+                selectedCard.classList.add('selected');
+            }
+            updateFormFields(requestTypeSelect.value);
+        }
+        
+        // If a customer is already selected, show the info display
+        const customerSelect = document.getElementById('id_customer');
+        if (customerSelect && customerSelect.value) {
+            customerInfoDisplay.style.display = 'block';
+        }
+    }
+    
+    initializeForm();
+
+    requestTypeCards.forEach(card => {
+        card.addEventListener('click', function() {
+            // Remove selected class from all cards
+            requestTypeCards.forEach(c => c.classList.remove('selected'));
+            // Add selected class to clicked card
+            this.classList.add('selected');
+            // Update the hidden select value
+            const type = this.dataset.type;
+            requestTypeSelect.value = type;
+            updateFormFields(type);
+        });
+    });
+
+    function updateFormFields(requestType) {
+        // Hide all fields first
+        newConnectionFields.style.display = 'none';
+        complaintFields.style.display = 'none';
+        existingCustomerFields.style.display = 'none';
+        customerInfoDisplay.style.display = 'none';
+        
+        // Show appropriate fields based on request type
+        if (requestType === 'new_connection') {
+            newConnectionFields.style.display = 'block';
+            // Clear any selected customer
+            document.getElementById('id_customer').value = '';
+        } else if (requestType === 'complaint') {
+            complaintFields.style.display = 'block';
+            existingCustomerFields.style.display = 'block';
+            // Show customer info if a customer is selected
+            if (document.getElementById('id_customer').value) {
+                customerInfoDisplay.style.display = 'block';
+            }
+        } else {
+            existingCustomerFields.style.display = 'block';
+            // Show customer info if a customer is selected
+            if (document.getElementById('id_customer').value) {
+                customerInfoDisplay.style.display = 'block';
+            }
+        }
+    }
+});
+
+function searchCustomers() {
+    const searchType = document.getElementById('searchType').value;
+    const searchValue = document.getElementById('searchValue').value;
+    const resultsDiv = document.getElementById('searchResults');
+    
+    if (!searchValue.trim()) {
+        resultsDiv.innerHTML = '<div class="alert alert-warning">Please enter a search value</div>';
+        return;
+    }
+
+    resultsDiv.innerHTML = '<div class="text-center"><div class="spinner-border text-primary" role="status"></div></div>';
+
+    // Add CSRF token to headers
+    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+    
+    fetch(`/lookup_customer/?type=${searchType}&value=${encodeURIComponent(searchValue)}`, {
+        headers: {
+            'X-CSRFToken': csrfToken,
+            'Accept': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest'
+        },
+    })
+    .then(response => {
+        if (!response.ok) {
+            throw new Error('Network response was not ok');
+        }
+        return response.json();
+    })
+    .then(data => {
+        if (data.error) {
+            resultsDiv.innerHTML = `<div class="alert alert-warning">${data.error}</div>`;
+        } else if (data.results) {
+            // Multiple results found
+            resultsDiv.innerHTML = '<div class="list-group">' + 
+                data.results.map(customer => `
+                    <div class="list-group-item list-group-item-action" style="cursor: pointer" onclick='selectCustomer(${JSON.stringify(customer)})'>
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <h6 class="mb-1">${customer.name}</h6>
+                                <small class="text-muted d-block">ID: ${customer.customer_id}</small>
+                                <small class="text-muted d-block">📞 ${customer.phone || 'N/A'}</small>
+                                <small class="text-muted d-block">📍 ${customer.address || 'N/A'}</small>
+                            </div>
+                            ${customer.box_number ? 
+                                `<span class="badge bg-info">Box: ${customer.box_number}</span>` : 
+                                '<span class="badge bg-secondary">No Box</span>'}
+                        </div>
+                    </div>
+                `).join('') + '</div>';
+        } else {
+            // Single result found
+            displayCustomerInfo(data);
+            document.querySelector('#customerSearchModal .btn-close').click();
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        resultsDiv.innerHTML = '<div class="alert alert-danger">Error occurred while searching. Please try again.</div>';
+    });
+}
+
+// Add this utility function to safely handle JSON in onclick
+function escapeHtml(unsafe) {
+    return unsafe
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+}
+
+function selectCustomer(customer) {
+    displayCustomerInfo(customer);
+    document.querySelector('#customerSearchModal .btn-close').click();
+}
+
+function displayCustomerInfo(data) {
+    // Update the customer select with the correct ID
+    const customerSelect = document.getElementById('id_customer');
+    const options = customerSelect.options;
+    let optionExists = false;
+
+    // Check if option already exists
+    for (let i = 0; i < options.length; i++) {
+        if (options[i].value == data.id) {
+            options[i].selected = true;
+            optionExists = true;
+            break;
+        }
+    }
+
+    // If option doesn't exist, create a new one
+    if (!optionExists) {
+        const option = new Option(data.name, data.id, true, true);
+        customerSelect.appendChild(option);
+    }
+
+    // Show customer info card
+    const infoDisplay = document.getElementById('customer-info-display');
+    infoDisplay.style.display = 'block';
+
+    // Update info card
+    infoDisplay.querySelector('.customer-id').textContent = data.customer_id;
+    infoDisplay.querySelector('.customer-name').textContent = data.name;
+    infoDisplay.querySelector('.customer-contact').textContent = data.phone || 'N/A';
+    infoDisplay.querySelector('.customer-address').textContent = data.address;
+    infoDisplay.querySelector('.customer-box').textContent = data.box_number ? 
+        `${data.box_number} (${data.box_type})` : 
+        'No Box Assigned';
+}
+
+// Initialize customer info if customer is pre-selected
+document.addEventListener('DOMContentLoaded', function() {
+    const customerSelect = document.getElementById('id_customer');
+    if (customerSelect.value) {
+        fetch(`/lookup_customer/?type=id&value=${customerSelect.value}`, {
+            headers: {
+                'Accept': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+            .then(response => response.json())
+            .then(data => {
+                if (!data.error) {
+                    displayCustomerInfo(data);
+                }
+            })
+            .catch(error => {
+                console.error('Error fetching customer info:', error);
+            });
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,139 @@
+{% extends "cable/base.html" %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Box Repair Details</h5>
+                    <span class="badge bg-light text-primary">Box #{{ box.box_number }}</span>
+                </div>
+                
+                <div class="card-body">
+                    <!-- Box Information -->
+                    <div class="mb-4">
+                        <h6 class="text-muted mb-3">Box Information</h6>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <div class="border rounded p-3">
+                                    <small class="text-muted d-block">Box Number</small>
+                                    <strong>{{ box.box_number }}</strong>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="border rounded p-3">
+                                    <small class="text-muted d-block">Box Type</small>
+                                    <strong>{{ box.box_type.name }}</strong>
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <div class="border rounded p-3">
+                                    <small class="text-muted d-block">Current Status</small>
+                                    <span class="badge {% if box.status == 'faulty' %}bg-danger{% else %}bg-success{% endif %}">
+                                        {{ box.get_status_display }}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Repair Form -->
+                    <form method="post" id="repairForm" novalidate>
+                        {% csrf_token %}
+                        <h6 class="text-muted mb-3">Repair Details</h6>
+                        
+                        <div class="mb-3">
+                            <label for="notes" class="form-label">Repair Notes</label>
+                            <textarea 
+                                name="notes" 
+                                id="notes" 
+                                class="form-control {% if form.notes.errors %}is-invalid{% endif %}"
+                                rows="4" 
+                                placeholder="Enter detailed notes about the repairs performed..."
+                                required></textarea>
+                            <div class="form-text">Please include any replaced parts and testing performed</div>
+                            {% if form.notes.errors %}
+                            <div class="invalid-feedback">
+                                {{ form.notes.errors|join:", " }}
+                            </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="mt-4 d-flex gap-2">
+                            <button type="submit" class="btn btn-success" id="repairButton">
+                                <i class="fas fa-check me-2"></i>Mark as Repaired
+                            </button>
+                            <a href="{% url 'inventory_list' %}" class="btn btn-outline-secondary">
+                                <i class="fas fa-times me-2"></i>Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Success Toast -->
+<div class="position-fixed bottom-0 end-0 p-3" style="z-index: 11">
+    <div id="successToast" class="toast align-items-center text-white bg-success border-0" role="alert" aria-live="assertive" aria-atomic="true">
+        <div class="d-flex">
+            <div class="toast-body">
+                <i class="fas fa-check-circle me-2"></i>Box has been successfully marked as repaired.
+            </div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('repairForm');
+    const submitButton = document.getElementById('repairButton');
+    
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        submitButton.disabled = true;
+        
+        const notes = document.getElementById('notes').value.trim();
+        if (!notes) {
+            document.getElementById('notes').classList.add('is-invalid');
+            submitButton.disabled = false;
+            return;
+        }
+
+        const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+        
+        fetch("", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken
+            },
+            body: JSON.stringify({ notes: notes })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const toast = new bootstrap.Toast(document.getElementById('successToast'));
+                toast.show();
+                setTimeout(() => {
+                    window.location.href = "{% url 'inventory_list' %}";
+                }, 1500);
+            } else {
+                alert(data.error || 'Error marking box as repaired');
+                submitButton.disabled = false;
+            }
+        })
+        .catch(error => {
+            alert('Error: ' + error.message);
+            submitButton.disabled = false;
+        });
+    });
+});
+</script>
+{% endblock %}
+
+{% endblock %}
